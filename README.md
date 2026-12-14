@@ -1,241 +1,496 @@
-🎬 Movie Recommendation System
 
-A movie recommender built in a single Jupyter notebook on the MovieLens dataset. It covers both main recommendation methods and puts them next to each other:
+# 🎬 Movie Recommendation System
 
-Approach	Technique	Based on	Answers the question
-Collaborative filtering	Item-based k-Nearest Neighbors (cosine distance)	What users rated	"People who liked this movie also liked…"
-Content-based filtering	TF-IDF + cosine similarity	Movie genres and title	"Movies that look like this one…"
-Personalized (content)	Rating-weighted similarity profile	One user's rating history	"What should user X watch next?"
-📑 Table of Contents
-Project Structure
-Dataset
-Requirements
-Installation
-Usage
-How It Works
-Setup and data loading
-Item-based collaborative filtering (KNN)
-Noise filtering
-Sparse matrices
-Fitting the KNN model
-The collaborative recommender
-Content-based filtering (TF-IDF)
-Personalized content recommendations
-Compare and combine
-Example Output
-Function Reference
-Known Issues and Fixes
-Roadmap
-Acknowledgements
-Author
-📁 Project Structure
-Movie-recommendation/
-├── data/
-│   ├── movies.csv        # 9,742 movies: movieId, title, genres
-│   ├── ratings.csv       # 100,836 ratings: userId, movieId, rating, timestamp
-│   └── tags.csv          # 3,683 user tags: userId, movieId, tag, timestamp
-├── movie_rec.ipynb       # The full pipeline: EDA → KNN → TF-IDF → comparison
-├── requirements.txt      # Pinned Python dependencies
-├── .gitignore            # Ignores the local venv/ folder
-└── README.md
-📊 Dataset
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-F37626?logo=jupyter&logoColor=white)
+![Scikit-learn](https://img.shields.io/badge/scikit--learn-Machine%20Learning-F7931E?logo=scikitlearn&logoColor=white)
+![MovieLens](https://img.shields.io/badge/Dataset-MovieLens-blue)
+![Status](https://img.shields.io/badge/Status-In%20Development-orange)
 
-The project uses the MovieLens "latest-small" dataset from GroupLens Research. It is already in data/, so you don't need to download anything.
+## 📌 Project Overview
 
-File	Rows	Columns	Description
-movies.csv	9,742	movieId, title, genres	Title includes the year, e.g. Toy Story (1995). Genres are pipe-separated, e.g. Adventure|Animation|Children
-ratings.csv	100,836	userId, movieId, rating, timestamp	610 users, 9,724 rated movies. Ratings run from 0.5 to 5.0 in 0.5 steps. Timestamp is Unix seconds
-tags.csv	3,683	userId, movieId, tag, timestamp	Free-text tags such as funny or will ferrell (loaded, not used by the models yet)
+A machine learning-based Movie Recommendation System designed to explore and compare different recommendation techniques using the MovieLens dataset.
 
-Every user in the dataset has rated at least 20 movies.
+The project demonstrates an end-to-end machine learning workflow, including exploratory data analysis, data preprocessing, feature extraction, similarity computation, and personalized recommendation generation.
 
-🧰 Requirements
-Python 3.11+ (the pinned versions are recent: NumPy 2.5, pandas 3.1, scikit-learn 1.10)
-A Jupyter environment: JupyterLab, Jupyter Notebook, or VS Code with the Jupyter extension
+By combining user interaction data with movie metadata, the system explores how recommendation algorithms can identify relevant movies based on audience behavior, content similarities, and individual preferences.
 
-Main libraries:
+---
 
-Library	Used for
-pandas	Loading the CSVs, pivoting, filtering
-numpy	Numeric arrays and scoring
-scipy	csr_matrix, a compressed sparse representation of the rating matrix
-scikit-learn	NearestNeighbors, TfidfVectorizer, cosine_similarity
-matplotlib	Plots of vote distributions
-ipykernel	Running the notebook as a Jupyter kernel
+## 📑 Table of Contents
 
-ℹ️ requirements.txt is saved as UTF-16 (typical when it is made with pip freeze > requirements.txt in Windows PowerShell). Recent pip versions read it fine. If your tools have trouble, see Known Issues.
+- [Key Features](#-key-features)
+- [Dataset](#-dataset)
+- [System Architecture](#-system-architecture)
+- [Machine Learning Methodology](#-machine-learning-methodology)
+- [Technology Stack](#-technology-stack)
+- [Project Structure](#-project-structure)
+- [Installation](#-installation)
+- [Usage](#-usage)
+- [Example Results](#-example-results)
+- [Function Reference](#-function-reference)
+- [Author](#-author)
 
-⚙️ Installation
+---
 
-1. Clone the repository
+## 🚀 Key Features
 
-bash
-git clone https://github.com/hussien-alloush/Movie-recommendation.git
-cd Movie-recommendation
+- **Collaborative Filtering:** Movie recommendations based on user rating patterns using K-Nearest Neighbors (KNN).
 
-2. Create and activate a virtual environment
+- **Content-Based Filtering:** Movie similarity analysis using TF-IDF vectorization and cosine similarity.
 
-bash
-python -m venv venv
+- **Personalized Recommendations:** Tailored movie suggestions based on individual user rating histories.
 
-# Windows (PowerShell)
-venv\Scripts\Activate.ps1
+- **Exploratory Data Analysis:** Analysis of movie ratings, user interactions, and rating distributions.
 
-# macOS / Linux
-source venv/bin/activate
+- **Data Preprocessing:** Filtering low-interaction users and movies to reduce noise.
 
-3. Install the dependencies
+- **Sparse Matrix Optimization:** Memory-efficient representation of high-dimensional user-movie interactions.
 
-bash
-pip install -r requirements.txt
+- **Feature Engineering:** Extraction of meaningful textual features from movie titles and genres.
 
-4. Install a notebook front end (requirements.txt has the kernel but not the UI)
+- **Model Comparison:** Side-by-side comparison of recommendation approaches.
 
-bash
-pip install jupyterlab
-🚀 Usage
+---
 
-Start Jupyter from the project root, so that the relative path ./data resolves:
+## 📊 Dataset
 
-bash
-jupyter lab movie_rec.ipynb
+The project uses the **MovieLens latest-small dataset**, provided by GroupLens Research at the University of Minnesota.
 
-Then run all cells (Run → Run All Cells). After that you can call the recommenders from any new cell:
+### Dataset Statistics
 
-python
-# Collaborative filtering: search by (partial) title
-get_movie_recommendations("toy story", n_recommendations=10)
+| Metric | Value |
+|--------|------:|
+| Total Movies | 9,742 |
+| Total Ratings | 100,836 |
+| Unique Users | 610 |
+| Rated Movies | 9,724 |
+| User-Generated Tag Records | 3,683 |
+| Rating Scale | 0.5 – 5.0 |
 
-# Content-based: look up by movieId
-get_similar_movies(1, n=10)          # 1 = Toy Story (1995)
+### Dataset Structure
 
-# Personalized content-based: look up by userId
-user_recommendations(1, n=10)
+| File | Description |
+|------|-------------|
+| `movies.csv` | Movie IDs, titles, and genres |
+| `ratings.csv` | User IDs, movie IDs, ratings, and timestamps |
+| `tags.csv` | User-generated movie tags |
 
-⚠️ Two of these functions have bugs in the current notebook. See Known Issues and Fixes before using them.
+The dataset is included in the repository under the `data/` directory.
 
-🧠 How It Works
-0. Setup and data loading
+User-generated tags are loaded for exploration but are not currently used by the recommendation models.
 
-The three CSVs are loaded from ./data with pandas and their shapes are printed to check them:
+**Official Dataset:**  
+https://grouplens.org/datasets/movielens/
 
-movies:  (9742, 3)
-ratings: (100836, 4)
-tags:    (3683, 4)
-1. Item-based collaborative filtering (KNN)
+---
 
-The ratings are pivoted into a movie × user matrix: each row is a movie, each column a user, and each cell the rating that user gave. Missing ratings (the vast majority) are filled with 0.
+## 🏗️ System Architecture
 
-python
-final_dataset = ratings.pivot(index='movieId', columns='userId', values='rating')
-final_dataset.fillna(0, inplace=True)
+```mermaid
+flowchart TD
+    A[MovieLens Dataset] --> B[Data Loading]
+    B --> C[Exploratory Data Analysis]
+    C --> D[Data Preprocessing]
 
-Each movie is now a vector of user ratings. Two movies count as similar when the same users rated them in a similar way.
+    D --> E[User Rating Matrix]
+    D --> F[Movie Metadata]
 
-2. Noise filtering
+    E --> G[Interaction Filtering]
+    G --> H[CSR Sparse Matrix]
+    H --> I[KNN Model]
+    I --> J[Collaborative Filtering]
 
-Movies with very few ratings, and users who rated very few movies, add noise and little signal. Two thresholds are chosen from scatter plots of the vote counts:
+    F --> K[TF-IDF Vectorization]
+    K --> L[Cosine Similarity]
+    L --> M[Content-Based Filtering]
 
-Filter	Threshold	Resulting shape
-Keep movies rated by more than 10 users	nb_user_votes > 10	2,121 movies × 610 users
-Keep users who rated more than 50 movies	nb_movies_votes > 50	2,121 movies × 378 users
-3. Sparse matrices
+    L --> N[Rating-Weighted User Profile]
+    N --> O[Personalized Recommendations]
 
-Even after filtering, most cells are 0. A small example shows how sparsity is measured (1 − non-zero / total; the 3×5 sample is 73% empty). The filtered matrix is then converted to SciPy's Compressed Sparse Row format, which stores only the non-zero values:
+    J --> P[Recommendation Comparison]
+    M --> P
+```
 
-python
-csr_data = csr_matrix(final_dataset.values)
-4. Fitting the KNN model
-python
-knn = NearestNeighbors(metric='cosine', algorithm='brute', n_neighbors=20, n_jobs=-1)
+---
+
+## 🧠 Machine Learning Methodology
+
+The recommendation system implements three different approaches.
+
+| Approach | Algorithm | Recommendation Source |
+|----------|-----------|-----------------------|
+| Collaborative Filtering | KNN + Cosine Distance | User rating patterns |
+| Content-Based Filtering | TF-IDF + Cosine Similarity | Movie titles and genres |
+| Personalized Filtering | Rating-Weighted Similarity | Individual user preferences |
+
+### 01 — Collaborative Filtering
+
+Collaborative filtering identifies similar movies by analyzing user rating behavior.
+
+Instead of relying on movie characteristics, it identifies relationships between movies based on how users interact with them.
+
+#### Implementation Workflow
+
+1. Construct a movie-user interaction matrix.
+2. Replace missing ratings with zero.
+3. Filter low-interaction users and movies.
+4. Convert the interaction matrix into a sparse matrix.
+5. Train the K-Nearest Neighbors model.
+6. Retrieve the most similar movies.
+
+#### Data Filtering
+
+| Parameter | Threshold |
+|-----------|-----------|
+| Minimum Movie Rating Count | More than 10 |
+| Minimum User Interaction Count | More than 50 |
+| Movies After Filtering | 2,121 |
+| Users After Filtering | 378 |
+
+#### Model Implementation
+
+```python
+from sklearn.neighbors import NearestNeighbors
+
+knn = NearestNeighbors(
+    metric="cosine",
+    algorithm="brute",
+    n_neighbors=20,
+    n_jobs=-1
+)
+
 knn.fit(csr_data)
-Cosine distance compares the pattern of ratings, not their size, so a movie with many ratings is not automatically "far" from one with fewer.
-Brute-force search is used because tree-based indexes do not support the cosine metric on sparse input, and at 2,121 items it is fast anyway.
-5. The collaborative recommender
+```
 
-get_movie_recommendations(movie_name, n_recommendations=10):
+The model uses cosine distance to identify movies with similar user rating patterns.
 
-Finds the first title containing movie_name (case-insensitive).
-Finds that movie's row in the filtered matrix.
-Asks the KNN model for its n + 1 nearest neighbors (the closest is the movie itself, which is dropped).
-Returns a DataFrame of Title and cosine Distance. Lower distance means more similar.
-6. Content-based filtering (TF-IDF)
+Lower distance values indicate greater similarity.
 
-This approach ignores ratings and looks only at what a movie is. Each movie becomes a short text document:
+---
 
-"Adventure Animation Children Comedy Fantasy toy story (1995)"
-   └──────────── genres ─────────────┘ └──── lower-case title ───┘
+### 02 — Content-Based Filtering
 
-That text is turned into TF-IDF vectors:
+Content-based filtering recommends movies according to similarities in their characteristics, independently of user rating behavior.
 
-python
-tfidf = TfidfVectorizer(ngram_range=(1, 2), min_df=3, stop_words='english')
-tfidf_matrix = tfidf.fit_transform(mv['combined_text'])   # → (9742, 2783)
-ngram_range=(1, 2) uses single words and two-word phrases (e.g. "toy story", "city 1998").
-min_df=3 drops terms that appear in fewer than 3 movies.
-stop_words='english' removes words like the, of, and.
+Movie titles and genres are combined into a single textual representation and transformed into numerical feature vectors using TF-IDF.
 
-get_similar_movies(movie_id, n=10) computes the cosine similarity between the chosen movie and all 9,742 movies, then returns the top n (excluding itself) with a similarity_score. Higher score means more similar. Unlike the KNN model, this works for every movie in the catalog, including ones with no ratings.
+#### Implementation Workflow
 
-7. Personalized content recommendations
+1. Extract movie titles and genres.
+2. Combine textual features.
+3. Apply TF-IDF vectorization.
+4. Calculate cosine similarity.
+5. Rank and retrieve similar movies.
 
-user_recommendations(user_id, n=10) builds a taste profile for one user:
+#### Feature Extraction
 
-For every movie the user rated, take its similarity row against all movies.
-Weight each row by the user's rating (a 5★ movie counts more than a 2★ one).
-Average the weighted rows into one score per movie.
-Remove movies the user has already watched and return the top n.
-8. Compare and combine
+```python
+from sklearn.feature_extraction.text import TfidfVectorizer
 
-The last section runs both recommenders on the same title ('toy story') so you can compare them:
+tfidf = TfidfVectorizer(
+    ngram_range=(1, 2),
+    min_df=3,
+    stop_words="english"
+)
 
-Collaborative results come from audience behavior. They can surface movies from other genres that the same people enjoyed.
-Content-based results come from genre and title overlap. They are easy to explain and handle new or rarely rated movies, but stay close to the original movie (sequels, same genre mix).
-🖥️ Example Output
+tfidf_matrix = tfidf.fit_transform(
+    mv["combined_text"]
+)
+```
 
-Collaborative, get_movie_recommendations("toy story") (with the fix from Known Issues):
+#### Feature Matrix
 
-#	Title	Distance
-1	Jurassic Park (1993)	0.335
-2	Forrest Gump (1994)	0.357
-3	Toy Story 2 (1999)	0.372
-4	Star Wars: Episode IV - A New Hope (1977)	0.381
-5	Shrek (2001)	0.381
-6	Apollo 13 (1995)	0.385
-7	Star Wars: Episode VI - Return of the Jedi (1983)	0.391
-8	Pulp Fiction (1994)	0.398
-9	Lion King, The (1994)	0.399
-10	Groundhog Day (1993)	0.399
+| Metric | Value |
+|--------|------:|
+| Movies | 9,742 |
+| Extracted Features | 2,783 |
+| N-gram Range | 1–2 |
+| Similarity Metric | Cosine Similarity |
 
-These are mostly popular mid-90s films that the same audience watched, even across genres. Compare that with the content-based list below.
+Cosine similarity measures the relationship between movie feature vectors.
 
-Content-based, get_similar_movies(1, n=10) (similar to Toy Story (1995)):
+Higher similarity scores indicate greater content similarity.
 
-movieId	title	similarity_score
-3114	Toy Story 2 (1999)	0.762
-78499	Toy Story 3 (2010)	0.703
-2294	Antz (1998)	0.530
-166461	Moana (2016)	0.528
-13	Balto (1995)	0.490
-243	Gordy (1995)	0.469
-45074	Wild, The (2006)	0.469
-65577	Tale of Despereaux, The (2008)	0.463
-…	…	…
+Unlike collaborative filtering, this approach can recommend movies that have not received user ratings.
 
-Content-based, get_similar_movies(3, n=10) (similar to Grumpier Old Men (1995)): Grumpy Old Men (1993), Old Men: Robbers (1971), No Country for Old Men (2007), Sabrina (1995), Clueless (1995), … The title words have a strong effect, which is why a thriller like No Country for Old Men appears.
+---
 
-📚 Function Reference
-Function	Input	Output	Method
-get_movie_recommendations(movie_name, n_recommendations=10)	Part of a title (string)	DataFrame: Title, Distance	KNN on the user-rating matrix
-get_similar_movies(movie_id, n=10)	movieId (int)	DataFrame: movieId, title, similarity_score	TF-IDF cosine similarity
-user_recommendations(user_id, n=10)	userId (int)	DataFrame: movieId, title, genres, score	Rating-weighted TF-IDF profile
-similarity_for(idx)	Row index in mv	1-D array of similarities to every movie	Helper for the two content functions
+### 03 — Personalized Recommendation System
 
-🙏 Acknowledgements
-Dataset: F. Maxwell Harper and Joseph A. Konstan. 2015. The MovieLens Datasets: History and Context. ACM Transactions on Interactive Intelligent Systems (TiiS) 5, 4: 19:1–19:19. https://doi.org/10.1145/2827872
-MovieLens data is provided by GroupLens Research at the University of Minnesota and is for research and educational use. See their usage license for details.
-👤 Author
+The personalized recommendation approach generates movie suggestions based on an individual user's rating history.
 
-Hussien Alloush · GitHub @hussien-alloush
+A user-specific preference profile is constructed by weighting movie similarity vectors according to the ratings provided by the user.
 
-If this project helped you, consider giving it a ⭐!
+#### Recommendation Workflow
+
+1. Retrieve the user's rating history.
+2. Identify the movies previously rated.
+3. Retrieve their content similarity vectors.
+4. Weight similarity scores using user ratings.
+5. Aggregate scores into a personalized preference profile.
+6. Exclude previously rated movies.
+7. Return the highest-ranked recommendations.
+
+This approach gives greater influence to movies that received higher ratings from the user.
+
+---
+
+## 🛠️ Technology Stack
+
+### Programming Language
+
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+
+### Libraries and Frameworks
+
+![Pandas](https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white)
+![Scikit-learn](https://img.shields.io/badge/Scikit--Learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)
+![SciPy](https://img.shields.io/badge/SciPy-8CAAE6?style=for-the-badge&logo=scipy&logoColor=white)
+![Matplotlib](https://img.shields.io/badge/Matplotlib-11557C?style=for-the-badge)
+
+### Development Tools
+
+![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=for-the-badge&logo=jupyter&logoColor=white)
+![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
+![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)
+
+| Technology | Purpose |
+|------------|---------|
+| Python | Core programming language |
+| Pandas | Data manipulation and preprocessing |
+| NumPy | Numerical computing |
+| SciPy | Sparse matrix representation |
+| Scikit-learn | Machine learning and similarity algorithms |
+| Matplotlib | Data visualization |
+| Jupyter Notebook | Model development and experimentation |
+
+---
+
+## 📁 Project Structure
+
+```text
+Movie-recommendation/
+│
+├── data/
+│   ├── movies.csv
+│   ├── ratings.csv
+│   └── tags.csv
+│
+├── movie_rec.ipynb
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+---
+
+## ⚙️ Installation
+
+### Prerequisites
+
+- Python 3.11 or later
+- Git
+- pip
+- Jupyter Notebook or JupyterLab
+
+### Step 1 — Clone the Repository
+
+```bash
+git clone https://github.com/hussien-alloush/Movie-recommendation.git
+```
+
+```bash
+cd Movie-recommendation
+```
+
+### Step 2 — Create a Virtual Environment
+
+```bash
+python -m venv venv
+```
+
+Activate the virtual environment.
+
+**Windows — PowerShell**
+
+```powershell
+venv\Scripts\Activate.ps1
+```
+
+**macOS / Linux**
+
+```bash
+source venv/bin/activate
+```
+
+### Step 3 — Install Dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### Step 4 — Install JupyterLab
+
+```bash
+python -m pip install jupyterlab
+```
+
+### Step 5 — Launch the Notebook
+
+```bash
+jupyter lab movie_rec.ipynb
+```
+
+Run the notebook cells in order to initialize the data pipeline and recommendation models.
+
+---
+
+## 💻 Usage
+
+The following examples demonstrate the intended recommendation functions. Review the current limitations before running them.
+
+### Collaborative Filtering
+
+Generate movie recommendations using a movie title.
+
+```python
+get_movie_recommendations(
+    "toy story",
+    n_recommendations=10
+)
+```
+
+### Content-Based Filtering
+
+Find movies similar to a selected movie ID.
+
+```python
+get_similar_movies(
+    movie_id=1,
+    n=10
+)
+```
+
+### Personalized Recommendations
+
+Generate personalized recommendations for a specific user.
+
+```python
+user_recommendations(
+    user_id=1,
+    n=10
+)
+```
+
+---
+
+## 📈 Example Results
+
+### Input Movie
+
+**Toy Story (1995)**
+
+### Collaborative Filtering Results
+
+| Rank | Recommended Movie | Cosine Distance |
+|-----:|-------------------|----------------:|
+| 1 | Jurassic Park (1993) | 0.335 |
+| 2 | Forrest Gump (1994) | 0.357 |
+| 3 | Toy Story 2 (1999) | 0.372 |
+| 4 | Star Wars: Episode IV (1977) | 0.381 |
+| 5 | Shrek (2001) | 0.381 |
+
+### Content-Based Filtering Results
+
+| Rank | Recommended Movie | Similarity Score |
+|-----:|-------------------|-----------------:|
+| 1 | Toy Story 2 (1999) | 0.762 |
+| 2 | Toy Story 3 (2010) | 0.703 |
+| 3 | Antz (1998) | 0.530 |
+| 4 | Moana (2016) | 0.528 |
+| 5 | Balto (1995) | 0.490 |
+
+### Recommendation Analysis
+
+Collaborative filtering identifies movies with similar audience rating patterns, even when they belong to different genres.
+
+Content-based filtering identifies movies with similar textual characteristics, including titles and genres.
+
+These approaches demonstrate how different recommendation signals can produce different results for the same input.
+
+> Results are taken from the original project documentation. Collaborative filtering results reflect a reported correction. These examples represent qualitative comparisons rather than formal model accuracy benchmarks.
+
+---
+
+## 📚 Function Reference
+
+| Function | Description |
+|----------|-------------|
+| `get_movie_recommendations()` | Generates collaborative filtering recommendations |
+| `get_similar_movies()` | Retrieves similar movies using content features |
+| `user_recommendations()` | Generates personalized recommendations |
+| `similarity_for()` | Computes movie similarity vectors |
+
+---
+
+## 🎯 Technical Concepts Demonstrated
+
+- Recommendation Systems
+- Unsupervised Machine Learning
+- K-Nearest Neighbors
+- Natural Language Processing Fundamentals
+- TF-IDF Vectorization
+- Cosine Similarity
+- Cosine Distance
+- Feature Engineering
+- Exploratory Data Analysis
+- Data Preprocessing
+- Sparse Matrix Representation
+- User Preference Modeling
+- Similarity-Based Ranking
+
+---
+
+## 🙏 Acknowledgements
+
+Special thanks to **GroupLens Research** at the University of Minnesota for providing the MovieLens dataset.
+
+### Dataset Reference
+
+Harper, F. M., & Konstan, J. A. (2015).
+
+*The MovieLens Datasets: History and Context.*
+
+ACM Transactions on Interactive Intelligent Systems.
+
+https://doi.org/10.1145/2827872
+
+Please refer to the official MovieLens dataset license for permitted usage.
+
+---
+
+## 👨‍💻 Author
+
+**Hussien Alloush**
+
+[![GitHub](https://img.shields.io/badge/GitHub-hussien--alloush-181717?style=for-the-badge&logo=github)](https://github.com/hussien-alloush)
+
+**Project Repository:**
+
+https://github.com/hussien-alloush/Movie-recommendation
+
+---
+
+<div align="center">
+
+### ⭐ Support the Project
+
+If you find this project useful or interesting, consider giving the repository a star.
+
+Feedback, suggestions, and contributions are welcome.
+
+**Built with Python, Machine Learning, and curiosity.**
+
+</div>
